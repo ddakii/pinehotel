@@ -70,14 +70,13 @@ results.forEach(({room:i})=>swipe($('#pic'+i),d=>carousel(i,d)))}
 function guest(i){
  selection=results.find(x=>x.room===i)
  const {sum,total}=selection
- const labels=[['name','Full name|Emri i plotë|Vollständiger Name','text','name'],['email','Email|Email|E-Mail','email','email'],['phone','Phone|Telefoni|Telefon','tel','tel'],['country','Country|Shteti|Land','text','country-name'],['arrival','Estimated arrival|Ora e mbërritjes|Ankunftszeit','time','off'],['notes','Requests|Kërkesa|Wünsche','text','off']]
- const input=([key,label,type,autocomplete],j)=>`<label>${t(label)}<input type="${type}" name="${key}" autocomplete="${autocomplete}" maxlength="${key==='phone'?26:key==='email'?320:500}" ${j<3?'required':''} value="${esc(details[key])}"></label>`
+ const labels=[['name','Full name|Emri i plotë|Vollständiger Name','text'],['email','Email|Email|E-Mail','email'],['phone','Phone|Telefoni|Telefon','tel']]
+ const input=([key,label,type])=>`<label>${t(label)}<input type="${type}" name="${key}" autocomplete="${type==='text'?'name':type}" maxlength="${key==='phone'?26:key==='email'?320:500}" required value="${esc(details[key])}"></label>`
  pop(`<div class="summary">${esc(c.rooms[i].name)} · ${summary()} ${btn(change,'calendar()','under')}<br>${money(sum)} + ${money(total-sum)} ${t('tax|taksë|Steuer')} = <strong>${money(total)}</strong> · ${t(pay)}</div>
  <h2>${t('Your details|Të dhënat tuaja|Ihre Daten')}</h2>${demo()}
- <form id="guestform">${labels.slice(0,3).map(input).join('')}
- <details ${details.country||details.arrival||details.notes?'open':''}><summary>${t('Additional details (optional)|Të dhëna shtesë (opsionale)|Weitere Angaben (optional)')}</summary>
- ${labels.slice(3).map((x,j)=>input(x,j+3)).join('')}</details>
- <button class="solid">${t('Confirm reservation|Konfirmo rezervimin|Verbindlich buchen')}</button></form>`)
+ <form id="guestform">${labels.map(input).join('')}
+ <label>${t('Requests (optional)|Kërkesa (opsionale)|Wünsche (optional)')}<textarea name="notes" maxlength="500">${esc(details.notes)}</textarea></label>
+ <button class="solid">${t('Confirm reservation|Ruaj rezervimin|Verbindlich buchen')}</button></form>`)
  const form=$('#guestform')
  const phone=form.elements.phone
  phone.oninput=()=>phone.setCustomValidity('')
@@ -94,8 +93,7 @@ function guest(i){
   const submit=form.querySelector('button')
   if(submit.disabled)return
   submit.disabled=true
-  let x
-  try{x=await api('book',{...b,...selection,...details})}
+  try{await api('book',{...b,...selection,...details})}
   catch{
    submit.disabled=false
    inlineNotice(form,t('Booking unconfirmed. Recheck dates and details.|Rezervimi nuk është konfirmuar. Kontrollo të dhënat.|Buchung unbestätigt. Bitte Daten prüfen.'))
@@ -104,7 +102,8 @@ function guest(i){
   details={}
   if(location.pathname==='/admin'){modal.close();await adminPage();toast('Reservation saved');return}
   if(location.hash.startsWith('#manage/'))history.replaceState(null,'',location.pathname)
-  confirmation(x)
+  pop(`<div role="status"><h2>${t('Your reservation was successful.|Rezervimi juaj u bë me sukses.|Ihre Buchung war erfolgreich.')}</h2><p>${t('Please check your email.|Kontrolloni emailin tuaj.|Bitte prüfen Sie Ihre E-Mails.')}</p></div>`,'booking-success')
+  modal.querySelector('.close').focus()
  }
 }
 const refTitle='Booking code|Kodi i rezervimit|Buchungscode'

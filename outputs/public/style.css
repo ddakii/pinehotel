@@ -33,8 +33,16 @@ footer .logo{display:block;width:fit-content;margin:auto}
  .copyright{margin-top:5px}
 }
 .stay-load{padding:30px 0;text-align:center}.stay-load .under{margin:8px 16px}.booking-notice{background:#ede7d9;color:#343b30;padding:14px 18px;line-height:1.5}
-#guestform details{border-block:1px solid #aaa79275;margin:8px 0 24px}
-#guestform summary{cursor:pointer;min-height:48px;padding-block:15px}
+#guestform{margin-top:18px}
+#guestform textarea{height:76px;resize:vertical}
+.booking-success{width:min(450px,92vw);height:fit-content;max-height:92dvh;padding:56px 26px 40px;text-align:center}
+.booking-success h2{margin:0 auto 12px;max-width:17ch;font-size:clamp(30px,7vw,38px)}
+.booking-success p{margin:0}
+.room-photo{display:block;width:100%;min-width:0}
+.detail>small,.result small,dialog>small{line-height:1.55}
+.detail>small{display:block;margin:16px auto}
+.detail>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.detail .tile{width:100%;margin:0}
 .booking-code{padding:21px 24px;background:#e8e2d6;line-height:1.55}
 .booking-code strong{display:block;font:normal 27px Georgia,serif;overflow-wrap:anywhere;margin:5px 0 9px;user-select:all}
 .receipt-actions{display:flex;gap:10px 28px;flex-wrap:wrap;margin:20px 0 30px}
@@ -44,6 +52,35 @@ footer .lookup-link{margin:0 0 18px;min-height:44px}
 #lookup input[name=ref]{text-transform:uppercase;letter-spacing:1px}
 dialog p[role=status]{overflow-wrap:anywhere}
 @media(max-width:800px){
+ #stay{padding:24px 6% 36px}
+ #stay .room-photo:hover{opacity:1}
+ #stay img,.result img{height:clamp(180px,min(64vw,33svh),350px);object-position:50% 62%}
+ #stay article{padding:12px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 6px}
+ #stay article>*{grid-column:1/-1}
+ #stay article>small{font-size:10px;letter-spacing:1.2px;line-height:1.6}
+ #stay article>small:first-child{grid-area:1/1}
+ #stay article>.room-nav{grid-area:1/2;display:flex;gap:6px}
+ #stay h2,.detail h2{font-size:clamp(32px,9vw,46px);margin:0;overflow-wrap:anywhere}
+ #stay p,.detail p,.result p{line-height:1.55;margin:0;overflow-wrap:anywhere}
+ .room-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0}
+ .room-actions .under,#stay .solid{flex:1;text-align:center;letter-spacing:1px;line-height:1.45;padding:8px 4px}
+ #stay .solid{margin:0;min-height:48px;height:auto}
+ .detail{display:grid;grid-template-columns:minmax(0,1fr);padding:108px 6% 32px;gap:14px}
+ .detail>div{grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+ .detail .tile:first-child{grid-column:1/-1}
+ .detail .tile:first-child img{height:clamp(190px,min(70vw,35svh),400px);object-position:50% 62%}
+ .detail .tile:not(:first-child) img{height:clamp(60px,18vw,105px)}
+ .detail>small{order:1;margin:0;font-size:10px;letter-spacing:1.2px}
+ .detail>.solid{max-width:100%;padding-inline:12px}
+ .result{margin:20px 0;padding-top:18px}
+ .result>div{position:relative}
+ .result .circle{position:absolute;bottom:10px;left:10px;color:white;background:#22291fe8;border:0}
+ .result .circle+.circle{left:auto;right:10px}
+ .result article{display:grid;gap:10px;margin-top:14px}
+ .result h2{margin:0;overflow-wrap:anywhere}
+ dialog:has(#guestform) .summary{position:static;font-size:14px}
+ #guestform{margin-top:12px}
+ #guestform input,#guestform textarea{margin:5px 0 12px}
  #guestform .solid,#lookup .solid{letter-spacing:1px;padding-inline:12px;width:100%;line-height:1.4}
  .menu nav{margin-top:30px;padding:30px 8% 60px}
  .menu nav a{font-size:clamp(24px,4.5svh,36px);margin:clamp(12px,2svh,22px) 0}

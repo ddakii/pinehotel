@@ -30,12 +30,22 @@ const icon=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" strok
 function header(){return `<header>${btn('<span class="burger"></span>'+t('Menu|Menu|Menü'),'menu()','plain')}${logo}<div><select aria-label="${t('Language|Gjuha|Sprache')}" onchange="localStorage.lang=this.value;location.reload()">${[1,0,2].map(i=>'<option value="'+i+'" '+(L===i?'selected':'')+'>'+['EN','SQ','DE'][i]+'</option>').join('')}</select>${btn('Reserve|Rezervo|Buchen','book()','ivory')}</div></header>`}
 function bar(){return [[checkin,fmt(b.start),'date'],[checkout,fmt(b.end),'date'],[guests,b.adults+b.children,'people'],[rooms,b.count,'bed']].map(([s,v,k])=>btn(icon(k)+'<span><small>'+t(s)+'</small>'+v+'</span>⌄','book()','field')).join('')+btn(t(searchLabel)+icon('arrow'),'search()')}
 function demo(){return c.demo?'<small>Demo · '+t('Property photos & sample rates|Foto të hotelit dhe tarifa shembull|Hotelbilder und Beispielpreise')+'</small>':''}
-function info(r,rate=r.price){return `<h2>${esc(r.name)}</h2><p>${r.size} m² &nbsp; · &nbsp; ${r.capacity} ${t(guests)} &nbsp; · &nbsp; ${r.beds} ${t('beds|shtretër|Betten')}<br>${esc(r.extras[L])}</p>${r.description?.[L]?"<p>"+esc(r.description[L])+"</p>":""}<p>${money(rate)} / ${t('night|natë|Nacht')}</p>`}
+function info(r,rate=r.price){return `<h2>${esc(r.name)}</h2><p>${r.size} m² &nbsp; · &nbsp; ${r.capacity} ${t(+r.capacity===1?'Guest|Mysafir|Gast':guests)} &nbsp; · &nbsp; ${r.beds} ${t(+r.beds===1?'bed|shtrat|Bett':'beds|shtretër|Betten')}<br>${esc(r.extras[L])}</p>${r.description?.[L]?"<p>"+esc(r.description[L])+"</p>":""}<p>${money(rate)} / ${t('night|natë|Nacht')}</p>`}
 function direction(step){
  const label=step<0?t('Prev|Para|Zurück'):t('Next|Pas|Weiter')
  return '<span class="desktop-arrow">'+(step<0?'←':'→')+'</span><span class="mobile-label">'+label+'</span>'
 }
-function showcase(delta=0){let live=c.rooms.map((r,i)=>r.archived?-1:i).filter(i=>i>=0);index=live[(Math.max(0,live.indexOf(index))+delta+live.length)%live.length];let r=c.rooms[index];$('#stay').innerHTML=`<div onclick="light(c.rooms[index].photos,0)">${img(r.photos[0])}</div><article><small>${t(room)} &nbsp; / &nbsp; 0${live.indexOf(index)+1}</small>${info(r)}<a class="under" href="/room/${index}">${t('Discover room|Shiko dhomën|Zimmer ansehen')}<span class="desktop-arrow"> ↗</span></a> ${btn('Reserve room|Rezervo dhomën|Zimmer buchen','book(index)')}<p>${btn(direction(-1),'showcase(-1)','circle')} ${btn(direction(1),'showcase(1)','circle')}</p>${demo()}</article>`}
+function showcase(delta=0){
+ const live=c.rooms.map((r,i)=>r.archived?-1:i).filter(i=>i>=0)
+ if(!live.length)return
+ index=live[(Math.max(0,live.indexOf(index))+delta+live.length)%live.length]
+ const r=c.rooms[index]
+ $('#stay').innerHTML=`<button class="room-photo" onclick="light(c.rooms[index].photos,0)" aria-label="${esc(r.name)}">${img(r.photos[0])}</button>
+ <article><small>${t(room)} · ${live.indexOf(index)+1}/${live.length}</small>${info(r)}
+ <div class="room-actions"><a class="under" href="/room/${index}">${t('Discover room|Shiko dhomën|Zimmer ansehen')}<span class="desktop-arrow"> ↗</span></a>
+ ${btn('Reserve room|Rezervo dhomën|Zimmer buchen','book(index)')}</div>
+ <p class="room-nav">${btn(direction(-1),'showcase(-1)','circle')} ${btn(direction(1),'showcase(1)','circle')}</p>${demo()}</article>`
+}
 function backgroundFilm(name){
  const mobile=name==='retreat'&&matchMedia('(max-aspect-ratio: 4/5)').matches
  const clip=mobile?'retreat-mobile':name
