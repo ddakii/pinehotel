@@ -48,16 +48,11 @@ export default async function handle(req,res){
  const token=req.headers.cookie?.match(/(?:^|;\s*)pine=([a-f0-9]{48})(?:;|$)/)?.[1]
  const localPreview=!env.VERCEL&&env.LOCAL_PREVIEW==='1'&&!env.ORIGIN&&(env.HOST||'127.0.0.1')==='127.0.0.1'&&req.socket.remoteAddress==='127.0.0.1'&&['localhost','127.0.0.1'].includes(req.headers.host.split(':')[0])
  const cookie='; HttpOnly; SameSite=Strict; Path=/'+(env.VERCEL||env.ORIGIN?.startsWith('https')?'; Secure':'')
- const linkKey=env.ADMIN_LINK_KEY||''
- const sessionKey=k=>digest(k+':'+env.ADMIN_PASSWORD+':'+linkKey)
+ const sessionKey=k=>digest('pine-direct:'+k+':'+env.ADMIN_PASSWORD)
  if(op==='login'){
   check(typeof password==='string')
   const a=Buffer.from(password),p=Buffer.from(env.ADMIN_PASSWORD||'')
-  if(linkKey){
-   check(linkKey.length>=32&&typeof id==='string'&&id.length<=128&&
-    timingSafeEqual(Buffer.from(digest(id)),Buffer.from(digest(linkKey))))
-  }
-  check((p.length>=12||((localPreview||linkKey.length>=32)&&p.length>=5))&&p.length===a.length&&timingSafeEqual(a,p))
+  check((p.length>=12||((localPreview||env.ADMIN_ALLOW_SHORT_PASSWORD==='1')&&p.length>=5))&&p.length===a.length&&timingSafeEqual(a,p))
   const k=uid()
   await pool.query('DELETE FROM pine.sessions WHERE expires<now()')
   await pool.query("INSERT INTO pine.sessions VALUES ($1,now()+interval '8 hours')",[sessionKey(k)])
@@ -83,7 +78,7 @@ export default async function handle(req,res){
   const sql=['search','calendar','book'].includes(op)?"SELECT body FROM pine.reservations WHERE body->>'end' > $1":'SELECT body FROM pine.reservations'
   list=(await db.query(sql,sql.includes('$1')?[b.start]:[])).rows.map(x=>x.body)
  }
- if(op=='config')out={...c,blocks:undefined,seasons:undefined,previewHint:localPreview&&env.ADMIN_PASSWORD==='admin',privateLogin:!!linkKey}
+ if(op=='config')out={...c,blocks:undefined,seasons:undefined,previewHint:localPreview&&env.ADMIN_PASSWORD==='admin'?'admin':null}
 else if(op=='dashboard'&&admin){
   out={c,list,photos:await photos(db),history:(await db.query('SELECT revision,stamp FROM pine.history ORDER BY revision DESC')).rows}
 }

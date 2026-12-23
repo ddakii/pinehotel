@@ -27,15 +27,10 @@ function toast(text){
  let el=document.createElement('div');el.className='toast';el.role='status';el.textContent=text;document.body.append(el);setTimeout(()=>el.remove(),3500)
 }
 function loginScreen(){
- const access=new URLSearchParams(location.hash.slice(1)).get('access')
- main.innerHTML=`<div class="login"><div class="signImage"><img src="/logo.png" alt="Pine Hotel"></div><div><form id="login"><small>Pine Hotel · Management</small><h1>Welcome back</h1><p>Sign in to manage your hotel.</p>${field('password','Administrator password','','password','required autocomplete="current-password"')}${c.previewHint?'<p class="hint">Password: <strong>admin</strong></p>':''}<p role="alert"></p><button class="primary">Sign in ${icon('arrow')}</button><a href="/">Return to website ↗</a></form></div></div>`
- if(c.privateLogin&&!access){
-  $('#login').innerHTML='<small>Pine Hotel · Management</small><h1>Staff sign-in</h1><p>Open your private sign-in link to continue.</p><a href="/">Return to website ↗</a>'
-  return
- }
+ main.innerHTML=`<div class="login"><div class="signImage"><img src="/logo.png" alt="Pine Hotel"></div><div><form id="login"><small>Pine Hotel · Management</small><h1>Welcome back</h1><p>Sign in to manage your hotel.</p>${field('password','Administrator password','','password','required autocomplete="current-password"')}${c.previewHint?'<p class="hint">Password: <strong>'+esc(c.previewHint)+'</strong></p>':''}<p role="alert"></p><button class="primary">Sign in ${icon('arrow')}</button><a href="/">Return to website ↗</a></form></div></div>`
  $('#login').onsubmit=async e=>{
   e.preventDefault()
-  try{await api('login',{},access,e.target.password.value);if(access)history.replaceState(null,'','/admin');await adminPage()}catch{$('#login [role=alert]').textContent='Sign-in failed. Check your password and try again.'}
+  try{await api('login',{},null,e.target.password.value);await adminPage()}catch{$('#login [role=alert]').textContent='Sign-in failed. Check your password and try again.'}
  }
 }
 async function adminPage(){
