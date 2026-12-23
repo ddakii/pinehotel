@@ -27,7 +27,7 @@ function toast(text){
  let el=document.createElement('div');el.className='toast';el.role='status';el.textContent=text;document.body.append(el);setTimeout(()=>el.remove(),3500)
 }
 function loginScreen(){
- main.innerHTML=`<div class="login"><div class="signImage"><img src="/logo.png" alt="Pine Hotel"></div><div><form id="login"><small>Pine Hotel · Management</small><h1>Welcome back</h1><p>Sign in to manage your hotel.</p>${field('password','Administrator password','','password','required autocomplete="current-password"')}${c.previewHint?'<p class="hint">Password: <strong>'+esc(c.previewHint)+'</strong></p>':''}<p role="alert"></p><button class="primary">Sign in ${icon('arrow')}</button><a href="/">Return to website ↗</a></form></div></div>`
+ main.innerHTML=`<div class="login"><div class="signImage"><img src="/logo.png" alt="Pine Hotel"></div><div><form id="login"><small>Pine Hotel · Management</small><h1>Welcome back</h1><p>Sign in to manage your hotel.</p>${field('password','Administrator password','','password','required autocomplete="current-password"')}${c.previewHint?'<p class="hint">Password: <strong>'+esc(c.previewHint)+'</strong></p>':''}<p role="alert"></p><button class="primary">Sign in ${icon('arrow')}</button><a href="/">Return to website<span class="desktop-arrow"> ↗</span></a></form></div></div>`
  $('#login').onsubmit=async e=>{
   e.preventDefault()
   try{await api('login',{},null,e.target.password.value);await adminPage()}catch{$('#login [role=alert]').textContent='Sign-in failed. Check your password and try again.'}
@@ -39,7 +39,7 @@ async function adminPage(){
  try{data=await api('dashboard')}catch{return loginScreen()}
  c=data.c;records=data.list.sort((a,b)=>a.start.localeCompare(b.start))
  library=[...data.photos,...[7,0,4,2,3,5,1,6,8]];versions=data.history
- main.innerHTML=`<aside><a href="/" target="_blank"><img src="/logo.png" alt="Pine Hotel"></a><select id="mobilePage" aria-label="Dashboard section" onchange="showPage(pages[this.selectedIndex])">${options(pages,pages.indexOf(page))}</select><div class="navlist">${pages.map((p,i)=>([0,3,5].includes(i)?`<small>${i===0?'Front desk':i===3?'Inventory':'Property'}</small>`:'')+action(icon(p)+p,`showPage('${p}')`,'side')).join('')}</div>${action(icon('exit')+'<span>Sign out</span>',"api('logout').then(()=>location.reload())",'side logout')}</aside><div class="workspace"><div class="top"><span>${icon('date')} ${longDate(today)}</span><div class="tools">${action('Refresh','adminPage()','textBtn')}${c.demo?badge('Demo mode','gold'):''}<a href="/" target="_blank" rel="noopener">View website ↗</a></div></div><div id="desk"></div></div>`
+ main.innerHTML=`<aside><a href="/" target="_blank"><img src="/logo.png" alt="Pine Hotel"></a><select id="mobilePage" aria-label="Dashboard section" onchange="showPage(pages[this.selectedIndex])">${options(pages,pages.indexOf(page))}</select><div class="navlist">${pages.map((p,i)=>([0,3,5].includes(i)?`<small>${i===0?'Front desk':i===3?'Inventory':'Property'}</small>`:'')+action(icon(p)+p,`showPage('${p}')`,'side')).join('')}</div>${action(icon('exit')+'<span>Sign out</span>',"api('logout').then(()=>location.reload())",'side logout')}</aside><div class="workspace"><div class="top"><span>${icon('date')} ${longDate(today)}</span><div class="tools">${action('Refresh','adminPage()','textBtn')}${c.demo?badge('Demo mode','gold'):''}<a href="/" target="_blank" rel="noopener">View website<span class="desktop-arrow"> ↗</span></a></div></div><div id="desk"></div></div>`
  showPage(page)
 }
 function showPage(p){
@@ -58,9 +58,9 @@ function overview(){
  let stats=[['Occupancy',Math.round(inUse*100/(stock||1))+'%',`${inUse} of ${stock} rooms today`,'Rooms','In house'],['Arrivals',arr.length,'Checking in today','arrive','Arrivals'],['Departures',dep.length,'Checking out today','depart','Departures'],['Booking value',money(totalOf(month,'total')),'Arrivals this month','coin','This month']]
  let upcoming=active.filter(x=>x.start>=today).slice(0,5),requests=active.filter(x=>x.request).length
  return `<div class="stats">${stats.map(([name,value,hint,ico,f])=>action(`<span>${name}${icon(ico)}</span><b>${value}</b><em>${hint}</em>`,`toList('${f}')`,'stat')).join('')}</div>
- ${requests?action(requests+' guest change requests · Review →',"toList('Requests')",'notice'):''}
+ ${requests?action(requests+' guest change requests · Review<span class="desktop-arrow"> →</span>',"toList('Requests')",'notice'):''}
  ${calendarPanel(true)}
- <div class="card">${sectionTitle('Upcoming arrivals',action('View reservations →',"toList('All')",'textBtn'))}${tableRows(upcoming,'No upcoming arrivals. New bookings will appear here.')}</div>`
+ <div class="card">${sectionTitle('Upcoming arrivals',action('View reservations<span class="desktop-arrow"> →</span>',"toList('All')",'textBtn'))}${tableRows(upcoming,'No upcoming arrivals. New bookings will appear here.')}</div>`
 }
 function toList(value){filter=value;showPage('Reservations')}
 function rateFor(i,d){
@@ -70,7 +70,7 @@ function rateFor(i,d){
 function available(i,d){return c.rooms[i].stock-totalOf([...records.filter(activeStay),...c.blocks].filter(x=>x.room===i&&onDate(x,d)),'count')}
 function calendarPanel(compact=false){
  const start=compact?today:week,dates=Array.from({length:7},(_,j)=>add(start,j))
- const tools=compact?action('Manage availability →',"showPage('Availability')",'textBtn'):action('←',`changeWeek('${add(week,-7)}')`)+`<input aria-label="Start date" type="date" value="${week}" onchange="if(this.value)changeWeek(this.value)">`+action('→',`changeWeek('${add(week,7)}')`)+action('Today','changeWeek(today)')
+ const tools=compact?action('Manage availability<span class="desktop-arrow"> →</span>',"showPage('Availability')",'textBtn'):action(direction(-1),`changeWeek('${add(week,-7)}')`)+`<input aria-label="Start date" type="date" value="${week}" onchange="if(this.value)changeWeek(this.value)">`+action(direction(1),`changeWeek('${add(week,7)}')`)+action('Today','changeWeek(today)')
  return `<div class="card">${sectionTitle('Room availability',tools)}<div class="scroll"><table class="week"><thead><tr><th>Room category</th>${dates.map(d=>`<th class="${d===today?'now':''}">${new Date(d).toLocaleDateString('en',{weekday:'short',timeZone:'UTC'})} ${+d.slice(-2)}</th>`).join('')}</tr></thead><tbody>${c.rooms.map((r,i)=>r.archived?'':`<tr><td><div class="roomtitle">${img(r.photos[0])}${esc(r.name)}</div></td>${dates.map(d=>{
  const n=available(i,d)
  return `<td>${action(`${n} <span>left</span>${compact?'':`<em>${money(rateFor(i,d))}</em>`}`,`dayInfo(${i},'${d}')`,'cell '+(!n?'zero':n===1?'low':''))}</td>`
@@ -197,7 +197,7 @@ function photoForm(k){
 const fixedAlbum=()=>['welcomePhotos','moments','finalPhoto'].includes(albumKey)
 function renderAlbum(){
  const list=getAlbum(draft,albumKey),fixed=fixedAlbum(),labels=albumKey==='moments'?['08:00','11:00','15:00','19:00','22:00']:['Main','Inset']
- $('#album').innerHTML=`<p>${fixed?'Select a position, then choose a replacement below.':'Choose photos below. Use the arrows to reorder them. The first image is the cover.'}</p><div class="thumbs">${list.map((p,i)=>`<div class="thumb ${fixed&&i===slot?'chosen':''}">${fixed?action(img(p)+labels[i],`slot=${i};renderAlbum()`,'position'):img(p)+`<div>${i?action('←',`movePhoto(${i},-1)`,'mini'):''}${i<list.length-1?action('→',`movePhoto(${i},1)`,'mini'):''}${action('Remove',`movePhoto(${i},0)`,'mini')}</div>`}</div>`).join('')}</div>
+ $('#album').innerHTML=`<p>${fixed?'Select a position, then choose a replacement below.':'Choose photos below. Use the arrows to reorder them. The first image is the cover.'}</p><div class="thumbs">${list.map((p,i)=>`<div class="thumb ${fixed&&i===slot?'chosen':''}">${fixed?action(img(p)+labels[i],`slot=${i};renderAlbum()`,'position'):img(p)+`<div>${i?action(direction(-1),`movePhoto(${i},-1)`,'mini'):''}${i<list.length-1?action(direction(1),`movePhoto(${i},1)`,'mini'):''}${action('Remove',`movePhoto(${i},0)`,'mini')}</div>`}</div>`).join('')}</div>
  <label class="upload">Upload ${fixed?'photo':'photos'}<input type="file" ${fixed?'':'multiple'} accept="image/jpeg,image/webp,image/png" onchange="uploadFiles(this)"></label><span id="progress">JPEG, PNG or WebP · up to 15 MB each</span>
  <div class="library">${library.map((p,i)=>action(img(p),`choosePhoto(${i})`,'pick '+(list.includes(p)?'chosen':''))).join('')}</div>`
 }

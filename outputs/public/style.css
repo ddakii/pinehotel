@@ -7,3 +7,11 @@ dialog{width:min(900px,96vw);border:none;background:#f6f3eb;color:#383e32;paddin
 .ambient{pointer-events:none;user-select:none}.hero:after{background:linear-gradient(#10150f99,#10150f6b 30%,#15160f73 60%,#12150eb0)}
 
 @media(max-width:800px){header select{-webkit-appearance:none;appearance:none;background:none;border:0;border-radius:0;text-align:center;min-width:44px;min-height:44px;padding:0}}
+.mobile-label{display:none}
+@media(max-width:800px){
+ .desktop-arrow,.login .primary svg{display:none!important}
+ .mobile-label{display:inline;font:500 12px Arial,sans-serif;letter-spacing:0}
+ .circle:has(.mobile-label){width:auto;min-width:53px;height:44px;padding:0 8px;border-radius:3px}
+ .between:has(.mobile-label){gap:6px;text-align:center;font-size:14px}
+ .result .circle+.circle{margin-left:8px}
+}
