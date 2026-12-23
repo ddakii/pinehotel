@@ -1,9 +1,9 @@
 const defaultCopy = {
   "subtitle": [
-    "An intimate Alpine escape, surrounded by nature.",
-    "Një strehë intime alpine, e rrethuar nga natyra.",
-    "Ein intimer Rückzugsort inmitten der Alpen."
-  ],
+    "Mornings among the pines. Evenings by the fire.",
+    "Mëngjese mes pishave. Mbrëmje pranë zjarrit.",
+    "Morgens unter Kiefern. Abends am Kamin."
+],
   "intro": [
     "A slower rhythm.\nA higher altitude.",
     "Një ritëm më i qetë.\nMë lart në male.",

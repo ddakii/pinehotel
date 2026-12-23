@@ -1,4 +1,4 @@
-let records=[],library=[],versions=[],page='Overview',week=today,filter='All',found=[],draft,albumKey,language=0,dirty=false,uploading=false
+let records=[],library=[],versions=[],page='Overview',week=today,filter='All',found=[],draft,albumKey,language=1,dirty=false,uploading=false
 const languages=['English','Shqip','Deutsch'],statuses=['Pending','Confirmed','Checked In','Checked Out','Cancelled','No Show']
 const pages=['Overview','Reservations','Availability','Rooms','Rates','Photos','Website','Settings']
 Object.assign(paths,{

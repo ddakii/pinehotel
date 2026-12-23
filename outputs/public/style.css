@@ -15,3 +15,4 @@ dialog{width:min(900px,96vw);border:none;background:#f6f3eb;color:#383e32;paddin
  .between:has(.mobile-label){gap:6px;text-align:center;font-size:14px}
  .result .circle+.circle{margin-left:8px}
 }
+.copy p{text-wrap:balance}
