@@ -223,7 +223,13 @@ async function uploadFiles(input){
  const bitmap=await createImageBitmap(f),canvas=document.createElement('canvas'),ratio=Math.min(1,2000/Math.max(bitmap.width,bitmap.height))
  canvas.width=Math.round(bitmap.width*ratio);canvas.height=Math.round(bitmap.height*ratio)
  let ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
- const id=await api('photo',canvas.toDataURL('image/jpeg',.88).split(',')[1])
+ let jpeg
+ for(const quality of [.88,.78,.68,.55]){
+   jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1]
+   if(jpeg.length<=4000000)break
+ }
+ if(jpeg.length>4000000)throw Error('Please choose a smaller photo.')
+ const id=await api('photo',jpeg)
  library.unshift(id);choosePhoto(0)
  }
  $('#progress').textContent='Uploaded. Save changes to publish.'

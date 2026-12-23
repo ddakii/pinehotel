@@ -1,12 +1,22 @@
-# Pine Hotel · local demonstration
+# Pine Hotel · Neon PostgreSQL
 
-Requires Node.js 24 with built-in SQLite. No npm packages or build step are required. Run from the folder containing server.mjs. This local preview already has an administrator password. Keep the existing .env private.
+The local preview connects to Neon. Changes in the dashboard and reservations persist in the configured database. The original SQLite file is a historical backup only. Keep it, the .env file and any database credentials private.
 
-## Start or enable staff access
+## Local startup
 
-1. Only on a fresh installation, copy .env.example to .env and set ADMIN_PASSWORD to a unique random password of at least 12 characters. Keep the file and database private. Never serve this directory as a static website.
-2. Run `node --env-file=.env server.mjs`. If the preview is running, use another PORT and matching ORIGIN, or stop the preview first. To use an independent database, change DB. The default database is created on first use and survives restarts. Use a new DB filename to reset the demo.
-3. Visit http://127.0.0.1:43785/ and /admin on the selected port. Use only fictional guest information. Sessions last eight hours or until restart.
+1. Use Node.js 24 and run `npm ci` in the outputs directory on a fresh computer.
+2. Keep the existing .env on this computer. For a fresh installation, copy .env.example to .env, set DATABASE_URL to the pooled Neon URL and set a unique ADMIN_PASSWORD of at least 12 characters. Keep credentials out of source control.
+3. Run `npm run db:check` for an existing database. Use `npm start` or Preview.cmd when the server is stopped. Open http://127.0.0.1:43785/ or http://127.0.0.1:43785/admin. The local preview password exception is restricted to loopback and disabled on Vercel. Use separate credentials and databases for production and previews.
+4. To rotate a database password, change it in Neon, replace DATABASE_URL wherever configured and restart or redeploy the app. Avoid exposing credentials in screenshots, logs or messages.
+
+## Creating a fresh database
+
+This project has already been imported. No further import is required. For a different empty Neon branch, choose one of the following commands. Run locally with the target DATABASE_URL set. Migration commands use the direct Neon endpoint for schema work.
+
+- `npm run db:init` creates the pine schema and sample rooms on an empty database.
+- `npm run db:import` reads SQLITE_SOURCE (default pine.sqlite) and existing uploaded JPEGs under public. Stop writes to the old app first. The import runs in a transaction, checks source data against the result and refuses to overwrite an occupied destination. It leaves SQLite intact.
+- `npm run db:check` reports counts without guest details.
+
 ## Using the dashboard
 
 - **Overview** shows inventory in use, arrivals and departures for today. Booking value includes every active stay arriving this month. Click a metric to see its reservations. Refresh to fetch new guest bookings.
@@ -18,10 +28,12 @@ Requires Node.js 24 with built-in SQLite. No npm packages or build step are requ
 - **Settings** controls tax, demo labels, email, phone, social links and the map address. Enter WhatsApp as international digits and Instagram as a username. Leave unknown values empty. The map address is sent to Google Maps when embedded. Version history restores all hotel settings together, including rates and closures. It keeps reservations intact.
 - **Reservations** filters by guest, reference, date or status. Open Manage to change a stay or process a request. Use Recalculate total when you want current rates to replace the agreed total. Export CSV downloads the filtered list. Keep exports private.
 
-## Deployment for evaluation
+## Vercel setup
 
-Use one persistent Node process on a private host, not ephemeral serverless storage. Copy public, validate.mjs and server.mjs, mount persistent writable storage for DB and uploads, set ORIGIN to the HTTPS origin without a trailing slash, and proxy to the configured port preserving Host. Restrict access to testers. Back up the SQLite database and media. Dates use UTC. Set RESEND_KEY and FROM for a verified sender and set the hotel's email in the dashboard. With those values, reservations and updates trigger best-effort emails to management and guest. The private link grants access to the booking. Keep it confidential. Without credentials, copy the link from the confirmation screen. No card data is collected.
+Use outputs as the Vercel project root in the current repository. Use Node.js 24, the Other framework preset, no build command and the public output directory. The API entry point is api/pine.js. vercel.json provides URL rewrites. No writable filesystem is required. Original media is served statically. Uploaded JPEGs are stored in PostgreSQL, up to 3 MB after client-side conversion.
 
-## Before public launch
+Set DATABASE_URL, ADMIN_PASSWORD and ORIGIN in Vercel. Use a pooled Neon URL, a unique strong password and the full HTTPS site origin without a trailing slash. Leave LOCAL_PREVIEW unset. Keep preview deployments separate from real bookings. Do not commit .env, SQLite backups or the work directory. Configure RESEND_KEY and FROM for optional emails, then set the hotel email in Settings. Guest management links are private. Test login, availability, uploads and email delivery after deployment. The Vercel deployment itself has not been tested.
 
-Replace demo details, rates, photos, taxes, contact information and sample policy copy with approved material. Confirm media and soundtrack usage rights. Review translations, email templates and legal requirements. Confirm location, ski facilities and travel guidance. Test mail delivery and implement retries. Harden and audit authentication, request validation, media uploads, proxy rate limits, data retention and backup recovery. No payment gateway, live weather, cloud storage, channel manager, PostgreSQL migrations or Vercel setup is included. This project uses plain browser JavaScript and Node SQLite instead of Next.js and Prisma.
+## Before taking real bookings
+
+Verify room data, taxes, photos, cancellation and privacy terms, translations, email delivery and media rights. Dates use UTC. Set up database backups and recovery tests. Review administrator access, data retention, rate limiting and deployment security. Payment is at the hotel. No online payment gateway or channel manager is configured.

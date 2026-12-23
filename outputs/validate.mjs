@@ -1,14 +1,14 @@
-import {existsSync} from 'node:fs'
+
 export class InputError extends Error {}
 export function requireInput(ok, message='Check the highlighted settings and try again.'){
   if(!ok) throw new InputError(message)
 }
-export function validateSettings(next,old,bookings,today,valid){
+export function validateSettings(next,old,bookings,today,valid,photos){
   const test=requireInput
   const numeric=(x,min=0,max=1000000)=>Number.isInteger(x)&&x>=min&&x<=max
   const text=(x,max=2000)=>typeof x==='string'&&x.length<=max
   const languages=a=>Array.isArray(a)&&a.length===3&&a.every(s=>text(s,4000))
-  const photo=x=>numeric(x,0,8)||(typeof x==='string'&&/^[a-f0-9]{48}$/.test(x)&&existsSync('public/'+x+'.jpg'))
+  const photo=x=>numeric(x,0,8)||(typeof x==='string'&&/^[a-f0-9]{48}$/.test(x)&&photos.includes(x))
   const album=(a,n)=>Array.isArray(a)&&a.length>0&&a.length<=100&&(!n||a.length===n)&&a.every(photo)
   test((next.revision??0)===(old.revision??0),'Another session saved changes. Refresh before editing again.')
   test(Array.isArray(next.rooms)&&next.rooms.length>=old.rooms.length&&next.rooms.length<=200,'Archive a category to remove it from sale.')
