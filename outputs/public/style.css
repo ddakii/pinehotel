@@ -16,3 +16,20 @@ dialog{width:min(900px,96vw);border:none;background:#f6f3eb;color:#383e32;paddin
  .result .circle+.circle{margin-left:8px}
 }
 .copy p{text-wrap:balance}
+footer .logo{display:block;width:fit-content;margin:auto}
+.footer-contact,.footer-legal{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 24px}
+.footer-contact a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.footer-legal button{margin:0;min-height:44px}
+.copyright{margin-top:8px;color:#c1bcaa;font-size:13px;letter-spacing:.4px}
+@media(max-width:800px){
+ .mobile{height:calc(62px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+ footer{padding:36px 6% calc(94px + env(safe-area-inset-bottom,0px))}
+ footer nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:430px;margin:22px auto 18px;column-gap:12px}
+ footer nav a{display:flex;justify-content:center;align-items:center;margin:0;min-height:46px;line-height:1.35;font-size:clamp(14px,4vw,16px);overflow-wrap:anywhere}
+ .footer-contact{gap:0 18px;margin:0 auto 14px;font-size:14px}
+ .footer-contact .wa{position:static;background:none;padding:0;color:inherit}
+ .footer-legal{max-width:430px;margin:auto;padding-top:12px;border-top:1px solid #aaa79259;column-gap:0}
+ .footer-legal button{justify-content:center;min-width:42%;padding:0 10px;font-size:10px;letter-spacing:1.6px}
+ .copyright{margin-top:5px}
+}
+.stay-load{padding:30px 0;text-align:center}.stay-load .under{margin:8px 16px}.booking-notice{background:#ede7d9;color:#343b30;padding:14px 18px;line-height:1.5}

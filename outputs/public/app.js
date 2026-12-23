@@ -5,8 +5,22 @@ if(location.pathname!=='/admin'){
  document.querySelector('meta[name="description"]').content='Pine Hotel · '+defaultCopy.subtitle[L]
 }
 let c,index=0,preferred=-1,offset=0,selection,details={},gallery=[],current=0
-async function api(op,b,id,password){let r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,b,id,password})});if(!r.ok){let err=await r.json().catch(()=>null);throw Error(err?.message||'Check your entries or sign in again.')}return r.json()}
-window.onunhandledrejection=()=>alert(t('Please check your entries and availability, then try again.|Kontrollo të dhënat dhe disponueshmërinë.|Bitte Eingaben und Verfügbarkeit prüfen.'))
+async function api(op,b,id,password,signal){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,b,id,password}),signal})
+ if(!r.ok){
+  const body=await r.json().catch(()=>null)
+  const error=new Error(body?.message||'Check your entries or sign in again.')
+  error.status=r.status
+  throw error
+ }
+ return r.json()
+}
+function inlineNotice(host,text){
+ let el=host.querySelector('.booking-notice')
+ if(!el){el=document.createElement('p');el.className='booking-notice';el.role='alert';host.append(el)}
+ el.textContent=text
+ el.scrollIntoView({block:'nearest'})
+}
 function pop(html,cl=''){modal.className=cl;modal.innerHTML=btn('×','modal.close()','close')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
 function nav(){return Object.entries(links).map(([id,s],i)=>`<a href="/#${id}" onclick="modal.close()" onfocus="preview.src=pic(${[0,4,7,8,2,3][i]})" onmouseover="this.focus()">${t(s)}</a>`).join('')}
 function menu(){pop('<img id="preview" src="/0.webp"><nav>'+nav()+btn(reserve,'book()')+'</nav>','menu')}
@@ -37,7 +51,20 @@ main.innerHTML=header()+`<section class="hero">${backgroundFilm('retreat')}<div 
 <section class="split" id="dining"><article><small>${t(links.dining)}</small><h2>${copyText('dining')}</h2><p>${copyText('food')}</p></article>${backgroundFilm('table')}</section>
 <section class="split" id="day"><img id="moment" src="${pic(c.moments?.[0]??6)}" alt="Pine"><article><h2>${copyText('day')}</h2>${['morning','slopes','afternoon','evening','night'].map((s,i)=>btn(['08','11','15','19','22'][i]+':00 &nbsp; '+copyText(s).replaceAll('|','&#124;'),'moment.src=pic('+('c.moments?.['+i+']??'+[6,7,4,8,1][i])+')','row')).join('')}</article></section><section id="gallery"><h2>${t(links.gallery)}</h2>${photos.map((p,i)=>btn(img(p),'light(photos,'+i+')','tile')).join('')}</section>
 <section id="location"><h2>${t(links.location)}</h2>${address?`<iframe title="Map" loading="lazy" src="https://maps.google.com/maps?q=${address}&output=embed"></iframe><a href="https://www.google.com/maps/dir/?api=1&destination=${address}">${esc(c.address)}<span class="desktop-arrow"> ↗</span></a>`:copyText('directions')}</section>
-<section class="banner end" style="background-image:url(${pic(c.finalPhoto??3)})"><h2>${copyText('escape')}</h2>${btn(reserve,'book()','ivory')}</section><footer>${logo}<nav>${nav()}</nav><p><a href="mailto:${esc(c.email)}">${esc(c.email)}</a> ${esc(c.phone)} ${c.instagram?'<a href="https://instagram.com/'+encodeURIComponent(c.instagram)+'">Instagram</a>':''} ${c.whatsapp?'<a class="wa" href="https://wa.me/'+encodeURIComponent(c.whatsapp)+'">WhatsApp</a>':''}</p>${btn('Privacy|Privatësia|Datenschutz','policy(0)','plain')} ${btn('Cancellation|Anulimi|Stornierung','policy(1)','plain')} © Pine Hotel 2026</footer>${btn(reserve,'book()','mobile solid')}`
+<section class="banner end" style="background-image:url(${pic(c.finalPhoto??3)})"><h2>${copyText('escape')}</h2>${btn(reserve,'book()','ivory')}</section><footer>
+ ${logo}
+ <nav aria-label="${t('Footer|Lidhje në fund të faqes|Fußnavigation')}">${Object.entries(links).map(([id,label])=>'<a href="/#'+id+'">'+t(label)+'</a>').join('')}</nav>
+ ${c.email||c.phone||c.instagram||c.whatsapp?'<div class="footer-contact">'+
+ (c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'')+
+ (c.phone?'<a href="tel:'+esc(c.phone.replace(/[^+0-9]/g,''))+'">'+esc(c.phone)+'</a>':'')+
+ (c.instagram?'<a href="https://instagram.com/'+encodeURIComponent(c.instagram)+'">Instagram</a>':'')+
+ (c.whatsapp?'<a class="wa" href="https://wa.me/'+encodeURIComponent(c.whatsapp)+'">WhatsApp</a>':'')+'</div>':''}
+ <div class="footer-legal">
+  ${btn('Privacy|Privatësia|Datenschutz','policy(0)','plain')}
+  ${btn('Cancellation|Anulimi|Stornierung','policy(1)','plain')}
+ </div>
+ <div class="copyright">© Pine Hotel ${new Date().getFullYear()}</div>
+</footer>${btn(reserve,'book()','mobile solid')}`
 if(!localStorage.intro){$('header').classList.add('intro');localStorage.intro=1}showcase();onscroll=()=>$('header').classList.toggle('dark',scrollY>60);onscroll();if(location.hash&&!location.hash.includes('/'))document.getElementById(location.hash.slice(1))?.scrollIntoView()}
 function policy(i){pop('<p>'+copyText(i?'cancellation':'privacy')+'</p>')}
 function swipe(el,fn){let x;el.ontouchstart=e=>x=e.touches[0].clientX;el.ontouchend=e=>{let d=x-e.changedTouches[0].clientX;if(Math.abs(d)>45)fn(Math.sign(d))}}
