@@ -50,9 +50,9 @@ const defaultCopy = {
     "Demo · Kontaktdaten werden zur Buchung gespeichert. Nur Testdaten verwenden."
   ],
   "cancellation": [
-    "Demo · Request cancellation via your private link. Changes require hotel confirmation.",
-    "Demo · Kërko anulim përmes lidhjes private. Nevojitet konfirmim nga hoteli.",
-    "Demo · Stornierung über Ihren privaten Link anfragen. Änderungen erfordern eine Bestätigung."
+    "Demo · Request cancellation under My booking. Changes require hotel confirmation.",
+    "Demo · Kërko anulim te Rezervimi im. Nevojitet konfirmim nga hoteli.",
+    "Demo · Stornierung unter Meine Buchung anfragen. Änderungen erfordern eine Bestätigung."
   ],
   "morning": [
     "A quiet morning",

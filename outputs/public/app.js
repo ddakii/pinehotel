@@ -23,7 +23,8 @@ function inlineNotice(host,text){
 }
 function pop(html,cl=''){modal.className=cl;modal.innerHTML=btn('×','modal.close()','close')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
 function nav(){return Object.entries(links).map(([id,s],i)=>`<a href="/#${id}" onclick="modal.close()" onfocus="preview.src=pic(${[0,4,7,8,2,3][i]})" onmouseover="this.focus()">${t(s)}</a>`).join('')}
-function menu(){pop('<img id="preview" src="/0.webp"><nav>'+nav()+btn(reserve,'book()')+'</nav>','menu')}
+const myBooking='My booking|Rezervimi im|Meine Buchung'
+function menu(){pop('<img id="preview" src="/0.webp"><nav>'+nav()+btn(myBooking,'lookupForm()','lookup-menu')+btn(reserve,'book()')+'</nav>','menu')}
 const paths={date:'M3 5H21V21H3Z M7 3V7 M17 3V7 M3 10H21',people:'M11 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0 M1 20v-2q6-9 13 0v2 M15 5q6 3 0 7 M17 14q6 2 5 6',bed:'M2 20V6 M2 16H22V20 M2 12H22V16 M5 12V8H11V12 M13 12V8H19V12',arrow:'M2 12H22 M15 5L22 12L15 19'}
 const icon=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 function header(){return `<header>${btn('<span class="burger"></span>'+t('Menu|Menu|Menü'),'menu()','plain')}${logo}<div><select aria-label="${t('Language|Gjuha|Sprache')}" onchange="localStorage.lang=this.value;location.reload()">${[1,0,2].map(i=>'<option value="'+i+'" '+(L===i?'selected':'')+'>'+['EN','SQ','DE'][i]+'</option>').join('')}</select>${btn('Reserve|Rezervo|Buchen','book()','ivory')}</div></header>`}
@@ -59,6 +60,7 @@ main.innerHTML=header()+`<section class="hero">${backgroundFilm('retreat')}<div 
  (c.phone?'<a href="tel:'+esc(c.phone.replace(/[^+0-9]/g,''))+'">'+esc(c.phone)+'</a>':'')+
  (c.instagram?'<a href="https://instagram.com/'+encodeURIComponent(c.instagram)+'">Instagram</a>':'')+
  (c.whatsapp?'<a class="wa" href="https://wa.me/'+encodeURIComponent(c.whatsapp)+'">WhatsApp</a>':'')+'</div>':''}
+ ${btn(myBooking,'lookupForm()','under lookup-link')}
  <div class="footer-legal">
   ${btn('Privacy|Privatësia|Datenschutz','policy(0)','plain')}
   ${btn('Cancellation|Anulimi|Stornierung','policy(1)','plain')}

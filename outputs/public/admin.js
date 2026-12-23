@@ -126,8 +126,8 @@ function editStay(i){
  const r=records[i]
  editor('Manage reservation',`<div class="wide">${badge(r.ref)}</div>`+roomSelect(r.room)+`<label>Status<select name="status">${options(statuses,statuses.indexOf(r.status))}</select></label>`+
  field('start','Check-in',r.start,'date','required')+field('end','Check-out',r.end,'date','required')+
- numberField('count','Rooms',r.count,1)+numberField('adults','Adults',r.adults,1)+numberField('children','Children',r.children)+field('arrival','Estimated arrival',r.arrival,'time')+
- field('name','Guest name',r.name,'text','required')+field('country','Country',r.country,'text','required')+field('email','Email',r.email,'email','required')+field('phone','Phone with country code',r.phone,'tel','required')+
+ numberField('count','Rooms',r.count,1)+numberField('adults','Adults',r.adults,1)+numberField('children','Children',r.children)+field('arrival','Estimated arrival (optional)',r.arrival,'time')+
+ field('name','Guest name',r.name,'text','required')+field('country','Country (optional)',r.country,'text')+field('email','Email',r.email,'email','required')+field('phone','Phone',r.phone,'tel','required')+
  memo('notes','Guest notes',r.notes)+memo('request','Change request · clear when resolved',r.request)+field('total','Final total incl. tax (€)',r.total,'number','step="0.01" min="0" required')+`<div class="align">${action('Recalculate total','calculateStay()')}</div><p class="wide">Changing dates or room keeps the agreed total unless you recalculate it.</p>`,
  v=>api('edit',{...r,...v,status:statuses[v.status],room:+v.room,count:+v.count,adults:+v.adults,children:+v.children,total:+v.total},r.id))
 }

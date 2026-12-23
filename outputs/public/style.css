@@ -33,3 +33,18 @@ footer .logo{display:block;width:fit-content;margin:auto}
  .copyright{margin-top:5px}
 }
 .stay-load{padding:30px 0;text-align:center}.stay-load .under{margin:8px 16px}.booking-notice{background:#ede7d9;color:#343b30;padding:14px 18px;line-height:1.5}
+#guestform details{border-block:1px solid #aaa79275;margin:8px 0 24px}
+#guestform summary{cursor:pointer;min-height:48px;padding-block:15px}
+.booking-code{padding:21px 24px;background:#e8e2d6;line-height:1.55}
+.booking-code strong{display:block;font:normal 27px Georgia,serif;overflow-wrap:anywhere;margin:5px 0 9px;user-select:all}
+.receipt-actions{display:flex;gap:10px 28px;flex-wrap:wrap;margin:20px 0 30px}
+.receipt-actions .under,.lookup-link,.lookup-menu{line-height:1.5}
+.menu .lookup-menu{display:block;min-height:44px;margin-bottom:18px;border-bottom:1px solid #aaa792}
+footer .lookup-link{margin:0 0 18px;min-height:44px}
+#lookup input[name=ref]{text-transform:uppercase;letter-spacing:1px}
+dialog p[role=status]{overflow-wrap:anywhere}
+@media(max-width:800px){
+ #guestform .solid,#lookup .solid{letter-spacing:1px;padding-inline:12px;width:100%;line-height:1.4}
+ .menu nav{margin-top:30px;padding:30px 8% 60px}
+ .menu nav a{font-size:clamp(24px,4.5svh,36px);margin:clamp(12px,2svh,22px) 0}
+}

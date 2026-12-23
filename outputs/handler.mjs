@@ -13,9 +13,41 @@ for(let t=Date.parse(b.start);t<Date.parse(b.end);t+=day){let d=iso(t);if(free(c
 sum+=b.count*((c.seasons.find(s=>s.room===i&&s.start<=d&&d<s.end)?.price??r.price)+([5,6].includes(new Date(t).getUTCDay())?r.weekend:0))}
 return {room:i,sum,total:Math.round(sum*(100+c.tax))/100}}
 async function notify(b,c){
-if(!env.RESEND_KEY||!env.FROM||!env.ORIGIN)return
-let subject=['Your reservation','Rezervimi juaj','Ihre Reservierung'][b.lang]||'Pine Hotel'
-for(let to of [b.email,c.email].filter(Boolean))await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.FROM,to,subject:subject+' · '+b.ref,text:[c.demo?'DEMO':'',subject,b.status,b.name,c.rooms[b.room].name,b.start+' → '+b.end,'€'+b.total,['Pay at the hotel','Pagesa në hotel','Zahlung im Hotel'][b.lang],env.ORIGIN+'/#manage/'+b.id,b.request].join('\n')})}).then(r=>{if(!r.ok)console.error('Mail failed',r.status)}).catch(()=>console.error('Mail unavailable'))}
+ if(!env.RESEND_KEY||!env.FROM)return false
+ const lang=[0,1,2].includes(b.lang)?b.lang:0
+ const subject=['Your reservation','Rezervimi juaj','Ihre Reservierung'][lang]+' · '+b.ref
+ const guide=['Use your email and this reference under My booking.','Përdor emailin dhe këtë kod te Rezervimi im.','Öffnen Sie Meine Buchung mit Ihrer E-Mail-Adresse und diesem Code.'][lang]
+ const statuses={
+  Confirmed:['Confirmed','Konfirmuar','Bestätigt'],
+  Pending:['Pending','Në pritje','Ausstehend'],
+  Cancelled:['Cancelled','Anuluar','Storniert'],
+  'Checked In':['Checked in','Regjistruar','Eingecheckt'],
+  'Checked Out':['Checked out','Larguar','Ausgecheckt'],
+  'No Show':['No show','Nuk u paraqit','Nicht angereist']
+ }
+ const status=statuses[b.status]?.[lang]||b.status
+ const count=b.count+' '+['rooms','dhoma','Zimmer'][lang]+' · '+(b.adults+b.children)+' '+['guests','mysafirë','Gäste'][lang]
+ const dates=b.start+' – '+b.end
+ const total='€'+Number(b.total).toFixed(2)
+ const payment=['Pay at the hotel','Pagesa në hotel','Zahlung im Hotel'][lang]
+ const room=c.rooms[b.room].name
+ const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ const lines=[c.demo?'PINE HOTEL · DEMO':'PINE HOTEL',subject,status,b.name,room,dates,count,total,payment,guide]
+ const html=`<div style="background:#f6f3eb;padding:30px;color:#273427;font:16px/1.6 Arial,sans-serif;max-width:520px;margin:auto">
+ <div style="font-size:13px;letter-spacing:3px">${lines[0]}</div>
+ <h1 style="font:normal 30px Georgia,serif">${safe(status)}</h1>
+ <p>${safe(b.name)}<br><strong>${safe(room)}</strong><br>${safe(dates)}<br>${safe(count)}</p>
+ <p>${safe(total)} · ${payment}</p>
+ <div style="color:white;background:#313f32;padding:16px;text-align:center;font-size:22px;letter-spacing:2px">${safe(b.ref)}</div><p>${guide}</p></div>`
+ const [sent]=await Promise.all([...new Set([b.email,c.email].filter(Boolean))].map(async to=>{
+  try{
+   const response=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(6000),headers:{Authorization:'Bearer '+env.RESEND_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:env.FROM,to,subject,html,text:lines.join('\n')})})
+   if(!response.ok)console.error('Mail failed',response.status)
+   return response.ok
+  }catch{console.error('Mail unavailable');return false}
+ }))
+ return sent
+}
 
 export default async function handle(req,res){
  const send=(o,s=200)=>{res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))},check=x=>{if(!x)throw new InputError('Check your entries or sign in again.')}
@@ -44,7 +76,7 @@ export default async function handle(req,res){
  const bucket=digest(ip+':'+op+':'+Math.floor(Date.now()/60000))
  const count=(await pool.query("INSERT INTO pine.limits(bucket,hits,expires) VALUES($1,1,now()+interval '2 minutes') ON CONFLICT(bucket) DO UPDATE SET hits=pine.limits.hits+1 RETURNING hits",[bucket])).rows[0].hits
  if(count===1)await pool.query('DELETE FROM pine.limits WHERE expires<now()')
- if(count>(op==='login'?10:op==='book'?20:180))return send({message:'Please wait a minute and retry.'},429)
+ if(count>((op==='login'||op==='lookup')?10:op==='book'?20:180))return send({message:'Please wait a minute and retry.'},429)
  const token=req.headers.cookie?.match(/(?:^|;\s*)pine=([a-f0-9]{48})(?:;|$)/)?.[1]
  const localPreview=!env.VERCEL&&env.LOCAL_PREVIEW==='1'&&!env.ORIGIN&&(env.HOST||'127.0.0.1')==='127.0.0.1'&&req.socket.remoteAddress==='127.0.0.1'&&['localhost','127.0.0.1'].includes(req.headers.host.split(':')[0])
  const cookie='; HttpOnly; SameSite=Strict; Path=/'+(env.VERCEL||env.ORIGIN?.startsWith('https')?'; Secure':'')
@@ -71,7 +103,15 @@ export default async function handle(req,res){
  const result=await transaction(async db=>{
  const c=await state(db,write)
  let out,mail,list=[]
- if(op==='manage'||op==='request'){
+ if(op==='lookup'){
+  check(typeof b.ref==='string'&&typeof b.email==='string'&&b.email.length<=320)
+  const ref=b.ref.trim().toUpperCase()
+  check(/^PH-[0-9A-F]{10}$/.test(ref))
+  const found=await db.query("SELECT body FROM pine.reservations WHERE body->>'ref'=$1 AND lower(body->>'email')=lower($2)",[ref,b.email.trim()])
+  check(found.rowCount===1)
+  const {id,status,room,start,end,total,adults,children,count,request}=found.rows[0].body
+  return {out:{id,ref,status,room,start,end,total,adults,children,count,request},c}
+ }else if(op==='manage'||op==='request'){
   check(typeof id==='string'&&/^[a-f0-9]{48}$/.test(id))
   list=(await db.query('SELECT body FROM pine.reservations WHERE id=$1',[id])).rows.map(x=>x.body)
  }else if(!['config','photo'].includes(op)){
@@ -105,7 +145,14 @@ else if(op=='search'){check(valid(b.start)&&valid(b.end)&&b.start>=iso(Date.now(
 else if(op=='manage'||op=='request'){out=list.find(x=>x.id===id);check(out);if(op=='request'){check(typeof b=='string'&&b.length<=1000);out.request=b;out.version=(out.version||0)+1;await save(db,id,out);mail=out}}
 else if(op=='book'||(admin&&op=='edit')){
 let old=op=='edit'&&list.find(x=>x.id===id);check(op=='book'||old)
-check(Number.isInteger(b.room)&&c.rooms[b.room]&&typeof b.email=='string'&&typeof b.phone=='string'&&typeof b.name=='string'&&b.name.trim()&&/^\S+@\S+\.\S+$/.test(b.email)&&/^\+[\d ()-]{6,25}$/.test(b.phone)&&b.country&&JSON.stringify(b).length<5000&&(old||b.start>=iso(Date.now())))
+check(Number.isInteger(b.room)&&c.rooms[b.room]&&typeof b.email==='string'&&typeof b.phone==='string'&&typeof b.name==='string')
+b.name=b.name.trim()
+b.email=b.email.trim()
+b.phone=b.phone.trim()
+b.country=typeof b.country==='string'?b.country.trim():''
+b.arrival=typeof b.arrival==='string'?b.arrival.trim():''
+check(b.name&&b.email.length<=320&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)&&/^\+?[\d ().-]{6,26}$/.test(b.phone)&&/^\d{6,18}$/.test(b.phone.replace(/\D/g,''))&&JSON.stringify(b).length<5000&&(old||b.start>=iso(Date.now())))
+delete b.emailAccepted
 if(old){
  requireInput(['Pending','Confirmed','Checked In','Checked Out','Cancelled','No Show'].includes(b.status)&&valid(b.start)&&valid(b.end)&&b.start<b.end,'Check the dates and reservation status.')
  requireInput((old.version||0)===(b.version||0),'This reservation has changed. Refresh before editing.')
@@ -119,7 +166,10 @@ await save(db,out.id,out);mail=out
 
  return {out,mail,c}
  },!write)
- if(result.mail)await notify(result.mail,result.c)
+ if(result.mail){
+  const accepted=await notify(result.mail,result.c)
+  if(op==='book')result.out.emailAccepted=accepted
+ }
  send(result.out)
  }catch(e){
  if(!(e instanceof InputError))console.error('Request failed',e.code||e.name)

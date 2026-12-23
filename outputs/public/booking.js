@@ -67,12 +67,85 @@ results=r.options;alt=r.alt
 if($('#bar'))$('#bar').innerHTML=bar()
 pop('<small>'+summary()+'</small> '+btn(change,'calendar()','under')+'<h2>'+t(room)+'</h2>'+demo()+(results.length?results.sort((a,z)=>(z.room===preferred)-(a.room===preferred)).map(({room:i,total,sum})=>`<section class="result"><div><img id="pic${i}" data-n="0" src="${pic(c.rooms[i].photos[0])}" alt="Pine">${btn(direction(-1),'carousel('+i+',-1)','circle')}${btn(direction(1),'carousel('+i+',1)','circle')}</div><article>${info(c.rooms[i],sum/(nights()*b.count))}<p>${t(cancel)}<br><strong>${money(total)} · ${t('Total|Gjithsej|Gesamt')}</strong></p>${btn('Select room|Zgjidh dhomën|Auswählen','guest('+i+')')}</article></section>`).join(''):t('No matching availability.|Nuk ka dhoma të lira.|Keine passenden Zimmer verfügbar.')+(alt?btn(fmt(alt.start)+' — '+fmt(alt.end),'Object.assign(b,alt);search()'):'')))
 results.forEach(({room:i})=>swipe($('#pic'+i),d=>carousel(i,d)))}
-function guest(i){selection=results.find(x=>x.room===i);let {sum,total}=selection
-pop(`<div class="summary">${esc(c.rooms[i].name)} · ${summary()} ${btn(change,'calendar()','under')}<br>${money(sum)} + ${money(total-sum)} ${t('tax|taksë|Steuer')} = <strong>${money(total)}</strong> · ${t(pay)}</div><h2>${t('Your details|Të dhënat tuaja|Ihre Daten')}</h2>${demo()}<form id="guestform">${[['name','Full name|Emri i plotë|Vollständiger Name'],['email','Email','email'],['phone','Phone (+…) |Telefon (+…)|Telefon (+…)','tel'],['country','Country|Shteti|Land'],['arrival','Arrival|Mbërritja|Ankunft','time'],['notes','Requests|Kërkesa|Wünsche']].map(([k,s,type],j)=>`<label>${t(s)}${j>=4?' ('+t('optional|opsionale|optional')+')':''}<input type="${type||'text'}" name="${k}" maxlength="500" ${j<4?'required':''} ${j==2?'pattern="[+].{6,24}"':''} value="${esc(details[k])}"></label>`).join('')}<button class="solid">${t('Confirm reservation|Konfirmo rezervimin|Verbindlich buchen')}</button></form>`)
-let form=$('#guestform');form.oninput=()=>details=Object.fromEntries(new FormData(form));form.onsubmit=async e=>{e.preventDefault();form.oninput();e.submitter.disabled=true;try{let x=await api('book',{...b,...selection,...details});if(location.pathname=='/admin'){modal.close();details={};await adminPage();toast("Reservation saved");return}history.replaceState(null,'','/#manage/'+x.id);confirmation(x)}catch{e.submitter.disabled=false;inlineNotice(form,t('Booking unconfirmed. Recheck dates and details.|Rezervimi nuk është konfirmuar. Kontrollo të dhënat.|Buchung unbestätigt. Bitte Daten prüfen.'))}}}
+function guest(i){
+ selection=results.find(x=>x.room===i)
+ const {sum,total}=selection
+ const labels=[['name','Full name|Emri i plotë|Vollständiger Name','text','name'],['email','Email|Email|E-Mail','email','email'],['phone','Phone|Telefoni|Telefon','tel','tel'],['country','Country|Shteti|Land','text','country-name'],['arrival','Estimated arrival|Ora e mbërritjes|Ankunftszeit','time','off'],['notes','Requests|Kërkesa|Wünsche','text','off']]
+ const input=([key,label,type,autocomplete],j)=>`<label>${t(label)}<input type="${type}" name="${key}" autocomplete="${autocomplete}" maxlength="${key==='phone'?26:key==='email'?320:500}" ${j<3?'required':''} value="${esc(details[key])}"></label>`
+ pop(`<div class="summary">${esc(c.rooms[i].name)} · ${summary()} ${btn(change,'calendar()','under')}<br>${money(sum)} + ${money(total-sum)} ${t('tax|taksë|Steuer')} = <strong>${money(total)}</strong> · ${t(pay)}</div>
+ <h2>${t('Your details|Të dhënat tuaja|Ihre Daten')}</h2>${demo()}
+ <form id="guestform">${labels.slice(0,3).map(input).join('')}
+ <details ${details.country||details.arrival||details.notes?'open':''}><summary>${t('Additional details (optional)|Të dhëna shtesë (opsionale)|Weitere Angaben (optional)')}</summary>
+ ${labels.slice(3).map((x,j)=>input(x,j+3)).join('')}</details>
+ <button class="solid">${t('Confirm reservation|Konfirmo rezervimin|Verbindlich buchen')}</button></form>`)
+ const form=$('#guestform')
+ const phone=form.elements.phone
+ phone.oninput=()=>phone.setCustomValidity('')
+ form.oninput=()=>details=Object.fromEntries(new FormData(form))
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  const value=phone.value.trim()
+  if(!/^\+?[\d ().-]{6,26}$/.test(value)||!/^\d{6,18}$/.test(value.replace(/\D/g,''))){
+   phone.setCustomValidity(t('Enter a phone number with 6–18 digits.|Shkruaj një numër telefoni me 6–18 shifra.|Bitte eine Telefonnummer mit 6–18 Ziffern eingeben.'))
+   phone.reportValidity()
+   return
+  }
+  form.oninput()
+  const submit=form.querySelector('button')
+  if(submit.disabled)return
+  submit.disabled=true
+  let x
+  try{x=await api('book',{...b,...selection,...details})}
+  catch{
+   submit.disabled=false
+   inlineNotice(form,t('Booking unconfirmed. Recheck dates and details.|Rezervimi nuk është konfirmuar. Kontrollo të dhënat.|Buchung unbestätigt. Bitte Daten prüfen.'))
+   return
+  }
+  details={}
+  if(location.pathname==='/admin'){modal.close();await adminPage();toast('Reservation saved');return}
+  if(location.hash.startsWith('#manage/'))history.replaceState(null,'',location.pathname)
+  confirmation(x)
+ }
+}
+const refTitle='Booking code|Kodi i rezervimit|Buchungscode'
+function lookupForm(){
+ pop(`<small>Pine Hotel</small><h2>${t(myBooking)}</h2><form id="lookup">
+ <label>Email<input name="email" autocomplete="email" type="email" maxlength="320" required></label>
+ <label>${t(refTitle)}<input name="ref" placeholder="PH-XXXXXXXXXX" autocapitalize="characters" autocomplete="off" required maxlength="24"></label>
+ <button class="solid">${t('Find booking|Gjej rezervimin|Buchung finden')}</button></form>`)
+ const f=$('#lookup')
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  const button=f.querySelector('button')
+  button.disabled=true
+  try{
+   const booking=await api('lookup',Object.fromEntries(new FormData(f)))
+   if(f.isConnected&&modal.open)confirmation(booking)
+  }catch(error){
+   inlineNotice(f,error.status===400?t('Check your email and booking code.|Kontrollo emailin dhe kodin e rezervimit.|Bitte E-Mail und Buchungscode prüfen.'):t('Please try again in a minute.|Provo përsëri pas një minute.|Bitte in einer Minute erneut versuchen.'))
+  }finally{button.disabled=false}
+ }
+}
+
 function confirmation(x){let ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Pine//Hotel//EN','BEGIN:VEVENT','UID:'+x.ref+'@pine','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART;VALUE=DATE:'+x.start.replaceAll('-',''),'DTEND;VALUE=DATE:'+x.end.replaceAll('-',''),'SUMMARY:Pine Hotel '+x.ref,'END:VEVENT','END:VCALENDAR'].join('\r\n')
-pop(`<small>${c.demo?'Demo · ':''}${x.ref}</small><h2>${t('Your reservation|Rezervimi juaj|Ihre Reservierung')}</h2><p>${x.status=='Confirmed'?t('Confirmed|Konfirmuar|Bestätigt'):esc(x.status)} · ${esc(c.rooms[x.room].name)} · ${money(x.total)}<br>${x.start} – ${x.end} · ${t(pay)}</p><a class="under" download="pine.ics" href="data:text/calendar,${encodeURIComponent(ics)}">${t('Add to calendar|Shto në kalendar|Zum Kalender hinzufügen')}</a><p>${t('Save this private link|Ruaj lidhjen private|Privaten Link speichern')}</p><input readonly onclick="this.select()" value="${esc(location.href)}"><p>${t('Change or cancellation request|Kërkesë për ndryshim ose anulim|Änderungs- oder Stornierungsanfrage')}</p><textarea id="request" maxlength="1000">${esc(x.request)}</textarea>${btn('Send request|Dërgo kërkesën|Anfrage senden','sendRequest()')}`)
-$('#request').dataset.id=x.id}
+ const statusText={'Confirmed':'Confirmed|Konfirmuar|Bestätigt','Pending':'Pending|Në pritje|Ausstehend','Cancelled':'Cancelled|Anuluar|Storniert','Checked In':'Checked in|Regjistruar|Eingecheckt','Checked Out':'Checked out|Larguar|Ausgecheckt','No Show':'No show|Nuk u paraqit|Nicht angereist'}
+ const status=t(statusText[x.status]||'')
+ const heading=t('Your reservation|Rezervimi juaj|Ihre Reservierung')
+ const guide=t('Use your email and this code under My booking.|Te Rezervimi im, vendos emailin dhe këtë kod.|Öffnen Sie Meine Buchung mit Ihrer E-Mail-Adresse und diesem Code.')
+ const receipt=[c.demo?'PINE HOTEL · DEMO':'PINE HOTEL',heading+' · '+status,x.ref,c.rooms[x.room].name,x.start+' – '+x.end,`${x.count} ${t(rooms)} · ${x.adults+x.children} ${t(guests)}`,money(x.total)+' · '+t(pay),guide].join('\r\n')
+ const mail=x.emailAccepted===true?t('Confirmation sent to|Konfirmimi u dërgua te|Bestätigung gesendet an')+' '+esc(x.email):x.emailAccepted===false?t('Automatic email is unavailable. Save the code or open an email draft and press Send.|Dërgimi automatik nuk është i disponueshëm. Ruaj kodin ose hap emailin dhe shtyp Dërgo.|Automatischer Versand nicht verfügbar. Speichern Sie den Code oder öffnen Sie den Entwurf und tippen Sie auf Senden.'):''
+ const draft=x.emailAccepted===false&&x.email?'mailto:'+encodeURIComponent(x.email).replace('%40','@')+'?subject='+encodeURIComponent('Pine Hotel · '+x.ref)+'&body='+encodeURIComponent(receipt):''
+ pop(`<small>${c.demo?'Demo · ':''}Pine Hotel</small><h2>${heading}</h2>
+ <p><strong>${esc(status)}</strong> · ${esc(c.rooms[x.room].name)}<br>${esc(x.start)} – ${esc(x.end)} · ${money(x.total)} · ${t(pay)}</p>
+ ${mail?`<p role="status">${mail}</p>`:''}
+ <div class="booking-code"><small>${t(refTitle)}</small><strong>${esc(x.ref)}</strong>${guide}</div>
+ <div class="receipt-actions">${draft?'<a class="under" href="'+esc(draft)+'">'+t('Open email draft|Hap emailin|E-Mail-Entwurf öffnen')+'</a>':''}
+ <a class="under" download="${esc(x.ref)}.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(receipt)}">${t('Save confirmation|Ruaj konfirmimin|Bestätigung speichern')}</a>
+ <a class="under" download="pine.ics" href="data:text/calendar,${encodeURIComponent(ics)}">${t('Add to calendar|Shto në kalendar|Zum Kalender hinzufügen')}</a></div>
+ <label>${t('Change or cancellation request|Kërkesë për ndryshim ose anulim|Änderungs- oder Stornierungsanfrage')}<textarea id="request" maxlength="1000">${esc(x.request)}</textarea></label>
+ ${btn('Send request|Dërgo kërkesën|Anfrage senden','sendRequest()')}`)
+ $('#request').dataset.id=x.id
+}
 async function sendRequest(){
  const el=$('#request')
  if(!el.value.trim())return
@@ -85,7 +158,7 @@ catch{main.innerHTML='<section class="detail"><h2>Pine Hotel</h2><p>'+t('Unable 
 if(location.pathname=='/admin')return adminPage()
 if(location.pathname.startsWith('/room/')){let i=+location.pathname.split('/')[2],r=c.rooms[i];if(r&&!r.archived){main.innerHTML=header()+'<section class="detail">'+info(r)+demo()+btn(reserve,'book('+i+')')+'<div>'+r.photos.map((p,j)=>btn(img(p),'light(c.rooms['+i+'].photos,'+j+')','tile')).join('')+'</div></section>';$('header').className='dark';return}}
 home();if(location.hash.startsWith('#manage/')){
- try{confirmation(await api('manage',{},location.hash.split('/')[1]))}
+ try{const reservation=await api('manage',{},location.hash.split('/')[1]);history.replaceState(null,'','/');confirmation(reservation)}
  catch{pop('<p role="alert">'+t('Could not open this booking.|Nuk u hap rezervimi.|Buchung konnte nicht geöffnet werden.')+'</p>'+btn(retryLabel,'location.reload()'))}
 }}
 init()
