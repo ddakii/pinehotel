@@ -78,7 +78,10 @@ export default async function handle(req,res){
   const sql=['search','calendar','book'].includes(op)?"SELECT body FROM pine.reservations WHERE body->>'end' > $1":'SELECT body FROM pine.reservations'
   list=(await db.query(sql,sql.includes('$1')?[b.start]:[])).rows.map(x=>x.body)
  }
- if(op=='config')out={...c,blocks:undefined,seasons:undefined,previewHint:localPreview&&env.ADMIN_PASSWORD==='admin'?'admin':null}
+ if(op=='config'){
+  const showDemoHint=localPreview||(c.demo===true&&env.ADMIN_ALLOW_SHORT_PASSWORD==='1'&&b?.staffLogin===true)
+  out={...c,blocks:undefined,seasons:undefined,previewHint:showDemoHint&&env.ADMIN_PASSWORD==='admin'?'admin':null}
+ }
 else if(op=='dashboard'&&admin){
   out={c,list,photos:await photos(db),history:(await db.query('SELECT revision,stamp FROM pine.history ORDER BY revision DESC')).rows}
 }

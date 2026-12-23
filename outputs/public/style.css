@@ -5,3 +5,5 @@ dialog{width:min(900px,96vw);border:none;background:#f6f3eb;color:#383e32;paddin
 @media(prefers-reduced-motion:no-preference){dialog[open],.copy,.light img{animation:fade .55s ease-out}header.intro .logo{animation:fade 1.15s ease-out}@keyframes fade{from{opacity:0;translate:0 9px}}}
 
 .ambient{pointer-events:none;user-select:none}.hero:after{background:linear-gradient(#10150f99,#10150f6b 30%,#15160f73 60%,#12150eb0)}
+
+@media(max-width:800px){header select{-webkit-appearance:none;appearance:none;background:none;border:0;border-radius:0;text-align:center;min-width:44px;min-height:44px;padding:0}}
